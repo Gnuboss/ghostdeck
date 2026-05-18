@@ -1,0 +1,503 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no"/>
+  <title>GhostDeck</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@500;700&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --chassis:      #1a1e22;
+      --panel:        #22282f;
+      --panel-raised: #2a3040;
+      --panel-edge:   #0e1215;
+      --inset:        #14181c;
+      --text:         #c8d4c0;
+      --muted:        #4a5a50;
+      --led-green:    #39ff7a;
+      --led-amber:    #ffb830;
+      --led-red:      #ff4444;
+      --btn-top:      #2e363d;
+      --btn-bot:      #1c2228;
+      --accent-stripe:#ffb830;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      min-height: 100dvh;
+      background: var(--chassis);
+      background-image:
+        repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(0,0,0,.08) 3px, rgba(0,0,0,.08) 4px),
+        repeating-linear-gradient(90deg, transparent, transparent 3px, rgba(0,0,0,.06) 3px, rgba(0,0,0,.06) 4px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px 12px;
+      font-family: 'Share Tech Mono', monospace;
+      user-select: none;
+    }
+
+    .deck {
+      width: 100%;
+      max-width: 380px;
+      background: var(--panel);
+      border-radius: 14px;
+      border: 2px solid var(--panel-edge);
+      box-shadow:
+        0 2px 0 rgba(255,255,255,.05) inset,
+        0 -2px 0 rgba(0,0,0,.5) inset,
+        0 20px 60px rgba(0,0,0,.7),
+        4px 4px 0 var(--panel-edge);
+      overflow: hidden;
+    }
+
+    .nameplate {
+      background: var(--inset);
+      border-bottom: 2px solid var(--panel-edge);
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .nameplate-left { display: flex; align-items: center; gap: 10px; }
+    .brand-stripe { width: 4px; height: 28px; background: var(--accent-stripe); border-radius: 2px; }
+    .brand-text { font-family: 'Orbitron', monospace; font-size: 18px; font-weight: 700; color: #e0e8d8; letter-spacing: .08em; }
+    .brand-sub { font-size: 9px; color: var(--muted); letter-spacing: .18em; margin-top: 2px; }
+
+    .leds { display: flex; flex-direction: column; gap: 5px; align-items: flex-end; }
+    .led-row { display: flex; align-items: center; gap: 6px; }
+    .led-label { font-size: 8px; color: var(--muted); letter-spacing: .12em; }
+    .led {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: #1a2018; border: 1px solid rgba(0,0,0,.5);
+      transition: background .2s, box-shadow .2s;
+    }
+    .led.on-green { background: var(--led-green); box-shadow: 0 0 6px var(--led-green); }
+    .led.on-amber { background: var(--led-amber); box-shadow: 0 0 6px var(--led-amber); animation: blink .8s ease-in-out infinite; }
+    .led.on-red   { background: var(--led-red);   box-shadow: 0 0 6px var(--led-red); }
+    @keyframes blink { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+    .section { padding: 16px 18px; border-bottom: 1px solid var(--panel-edge); }
+    .section-header { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; }
+    .section-tag {
+      font-size: 8px; letter-spacing: .2em; color: var(--muted);
+      border: 1px solid var(--muted); padding: 2px 6px; border-radius: 3px;
+    }
+    .section-line { flex: 1; height: 1px; background: linear-gradient(90deg, var(--panel-edge), transparent); }
+
+    .vol-display {
+      background: var(--inset);
+      border: 1px solid var(--panel-edge);
+      border-radius: 6px;
+      padding: 10px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 18px;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,.5);
+    }
+    .vol-number {
+      font-family: 'Orbitron', monospace;
+      font-size: 36px; font-weight: 700;
+      color: var(--led-green);
+      letter-spacing: .04em;
+      text-shadow: 0 0 12px rgba(57,255,122,.4);
+      line-height: 1;
+      transition: color .2s, text-shadow .2s;
+    }
+    .vol-number.muted-state { color: var(--led-red); text-shadow: 0 0 10px rgba(255,68,68,.4); }
+    .vol-unit { font-size: 11px; color: var(--muted); letter-spacing: .1em; align-self: flex-end; padding-bottom: 4px; }
+
+    .vu-bars { display: flex; gap: 3px; align-items: flex-end; height: 40px; }
+    .vu-bar { width: 6px; border-radius: 2px 2px 0 0; background: #1a2018; transition: background .08s; }
+
+    .fader-wrap { position: relative; padding: 0 10px; }
+    .fader-rail {
+      position: relative; height: 14px;
+      background: #0f1316;
+      border: 1px solid var(--panel-edge);
+      border-radius: 999px;
+      box-shadow: inset 0 2px 6px rgba(0,0,0,.6);
+    }
+    .fader-fill {
+      position: absolute; left: 0; top: 0; bottom: 0;
+      background: linear-gradient(90deg, #1a3a22, #2aaa50);
+      border-radius: 999px;
+      pointer-events: none;
+      transition: width .04s;
+    }
+    .fader-cap {
+      position: absolute; top: 50%;
+      transform: translate(-50%, -50%);
+      width: 32px; height: 32px;
+      background: linear-gradient(180deg, #4a5560 0%, #2e363d 50%, #1e262c 100%);
+      border-radius: 5px;
+      border: 1px solid rgba(255,255,255,.1);
+      box-shadow: 0 2px 0 rgba(255,255,255,.12) inset, 0 -1px 0 rgba(0,0,0,.6) inset, 0 4px 8px rgba(0,0,0,.5);
+      pointer-events: none;
+      display: flex; align-items: center; justify-content: center;
+      flex-direction: column; gap: 3px;
+    }
+    .fader-notch { width: 18px; height: 1px; background: rgba(255,255,255,.25); border-radius: 1px; }
+    .fader-input {
+      position: absolute; inset: -12px 0;
+      width: 100%; height: 38px;
+      opacity: 0; cursor: grab;
+    }
+    .fader-input:active { cursor: grabbing; }
+
+    .fader-ticks { display: flex; justify-content: space-between; padding: 5px 2px 0; }
+    .tick { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+    .tick-mark { width: 1px; height: 5px; background: var(--muted); }
+    .tick-label { font-size: 7px; color: var(--muted); }
+
+    .mute-btn {
+      width: 100%; height: 52px; margin-top: 16px;
+      background: linear-gradient(180deg, var(--btn-top) 0%, var(--btn-bot) 100%);
+      border: 1px solid var(--panel-edge); border-radius: 8px;
+      box-shadow: 0 2px 0 rgba(255,255,255,.08) inset, 0 -2px 0 rgba(0,0,0,.5) inset, 0 4px 0 var(--panel-edge);
+      color: var(--muted); font-family: 'Share Tech Mono', monospace;
+      font-size: 11px; letter-spacing: .2em;
+      cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px;
+      transition: transform .08s, box-shadow .08s, color .15s;
+      position: relative; top: 0;
+    }
+    .mute-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 -1px 0 rgba(0,0,0,.4) inset, 0 1px 0 var(--panel-edge);
+    }
+    .mute-btn .btn-led {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: #1a1a1a; border: 1px solid rgba(0,0,0,.5);
+      transition: background .15s, box-shadow .15s;
+    }
+    .mute-btn.active { color: var(--led-red); }
+    .mute-btn.active .btn-led { background: var(--led-red); box-shadow: 0 0 6px var(--led-red); }
+
+    .transport { display: flex; gap: 10px; }
+    .transport-btn {
+      flex: 1; height: 62px;
+      background: linear-gradient(180deg, var(--btn-top) 0%, var(--btn-bot) 100%);
+      border: 1px solid var(--panel-edge); border-radius: 8px;
+      box-shadow: 0 2px 0 rgba(255,255,255,.07) inset, 0 -2px 0 rgba(0,0,0,.5) inset, 0 4px 0 var(--panel-edge);
+      color: var(--muted); font-family: 'Share Tech Mono', monospace;
+      font-size: 9px; letter-spacing: .15em;
+      cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 6px;
+      transition: transform .08s, box-shadow .08s, color .15s;
+      position: relative; top: 0;
+    }
+    .transport-btn:active {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(255,255,255,.05) inset, 0 -1px 0 rgba(0,0,0,.4) inset, 0 1px 0 var(--panel-edge);
+    }
+    .transport-btn .btn-icon { font-size: 20px; line-height: 1; }
+    .transport-btn.play-pause { flex: 1.5; }
+    .transport-btn.play-pause.playing { color: var(--led-green); box-shadow: 0 2px 0 rgba(255,255,255,.07) inset, 0 -2px 0 rgba(0,0,0,.5) inset, 0 4px 0 var(--panel-edge), 0 0 14px rgba(57,255,122,.15); }
+
+    .presets { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+    .preset-btn {
+      height: 44px;
+      background: linear-gradient(180deg, var(--btn-top) 0%, var(--btn-bot) 100%);
+      border: 1px solid var(--panel-edge); border-radius: 6px;
+      box-shadow: 0 1px 0 rgba(255,255,255,.06) inset, 0 -1px 0 rgba(0,0,0,.4) inset, 0 3px 0 var(--panel-edge);
+      color: var(--muted); font-family: 'Share Tech Mono', monospace;
+      font-size: 10px; letter-spacing: .1em;
+      cursor: pointer; display: flex; flex-direction: column;
+      align-items: center; justify-content: center; gap: 3px;
+      transition: transform .08s, box-shadow .08s, color .15s;
+      position: relative; top: 0;
+    }
+    .preset-btn:active {
+      transform: translateY(2px);
+      box-shadow: 0 1px 0 rgba(255,255,255,.04) inset, 0 -1px 0 rgba(0,0,0,.3) inset, 0 1px 0 var(--panel-edge);
+    }
+    .preset-btn .p-dot {
+      width: 5px; height: 5px; border-radius: 50%;
+      background: var(--panel-edge);
+      transition: background .15s, box-shadow .15s;
+    }
+    .preset-btn.active { color: var(--led-amber); }
+    .preset-btn.active .p-dot { background: var(--led-amber); box-shadow: 0 0 5px var(--led-amber); }
+
+    .footer {
+      background: var(--inset); border-top: 1px solid var(--panel-edge);
+      padding: 8px 18px; display: flex; justify-content: space-between; align-items: center;
+    }
+    .footer-text { font-size: 8px; color: var(--muted); letter-spacing: .15em; }
+    .screws { display: flex; gap: 12px; }
+    .screw {
+      width: 10px; height: 10px; border-radius: 50%;
+      background: radial-gradient(circle at 35% 35%, #3a4248, #1a2028);
+      border: 1px solid var(--panel-edge); position: relative;
+    }
+    .screw::after {
+      content: ''; position: absolute; inset: 2px;
+      border-top: 1px solid rgba(255,255,255,.15);
+      border-radius: 50%; transform: rotate(45deg);
+    }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%;
+      transform: translateX(-50%) translateY(60px);
+      background: #1a0a0a; border: 1px solid var(--led-red);
+      color: var(--led-red); font-family: 'Share Tech Mono', monospace;
+      font-size: 11px; letter-spacing: .1em;
+      padding: 8px 16px; border-radius: 6px;
+      opacity: 0; pointer-events: none;
+      transition: transform .25s, opacity .25s; white-space: nowrap;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  </style>
+</head>
+<body>
+
+<div class="deck">
+
+  <div class="nameplate">
+    <div class="nameplate-left">
+      <div class="brand-stripe"></div>
+      <div>
+        <div class="brand-text">GHOSTDECK</div>
+        <div class="brand-sub">CONTROL SURFACE · MK1</div>
+      </div>
+    </div>
+    <div class="leds">
+      <div class="led-row">
+        <span class="led-label">SERVER</span>
+        <div class="led" id="ledServer"></div>
+      </div>
+      <div class="led-row">
+        <span class="led-label">SIGNAL</span>
+        <div class="led" id="ledSignal"></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-tag">OUTPUT LEVEL</div>
+      <div class="section-line"></div>
+    </div>
+
+    <div class="vol-display">
+      <div>
+        <div class="vol-number" id="volNumber">50</div>
+        <div class="vol-unit">% OUTPUT</div>
+      </div>
+      <div class="vu-bars" id="vuBars"></div>
+    </div>
+
+    <div class="fader-wrap">
+      <div class="fader-rail">
+        <div class="fader-fill" id="faderFill" style="width:50%"></div>
+        <div class="fader-cap" id="faderCap" style="left:50%">
+          <div class="fader-notch"></div>
+          <div class="fader-notch"></div>
+          <div class="fader-notch"></div>
+        </div>
+        <input type="range" class="fader-input" id="volumeSlider" min="0" max="100" value="50" step="1">
+      </div>
+      <div class="fader-ticks">
+        <div class="tick"><div class="tick-mark"></div><div class="tick-label">0</div></div>
+        <div class="tick"><div class="tick-mark"></div><div class="tick-label">25</div></div>
+        <div class="tick"><div class="tick-mark"></div><div class="tick-label">50</div></div>
+        <div class="tick"><div class="tick-mark"></div><div class="tick-label">75</div></div>
+        <div class="tick"><div class="tick-mark"></div><div class="tick-label">100</div></div>
+      </div>
+    </div>
+
+    <button class="mute-btn" id="muteBtn">
+      <div class="btn-led"></div>
+      MUTE
+    </button>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-tag">TRANSPORT</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="transport">
+      <button class="transport-btn" id="prevBtn">
+        <div class="btn-icon">⏮</div>
+        <div>PREV</div>
+      </button>
+      <button class="transport-btn play-pause" id="playBtn">
+        <div class="btn-icon" id="playIcon">▶</div>
+        <div id="playLabel">PLAY</div>
+      </button>
+      <button class="transport-btn" id="nextBtn">
+        <div class="btn-icon">⏭</div>
+        <div>NEXT</div>
+      </button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-header">
+      <div class="section-tag">PRESETS</div>
+      <div class="section-line"></div>
+    </div>
+    <div class="presets">
+      <button class="preset-btn" data-vol="0"><div class="p-dot"></div>0%</button>
+      <button class="preset-btn" data-vol="25"><div class="p-dot"></div>25%</button>
+      <button class="preset-btn" data-vol="50"><div class="p-dot"></div>50%</button>
+      <button class="preset-btn" data-vol="75"><div class="p-dot"></div>75%</button>
+      <button class="preset-btn" data-vol="10"><div class="p-dot"></div>10%</button>
+      <button class="preset-btn" data-vol="30"><div class="p-dot"></div>30%</button>
+      <button class="preset-btn" data-vol="60"><div class="p-dot"></div>60%</button>
+      <button class="preset-btn" data-vol="100"><div class="p-dot"></div>100%</button>
+    </div>
+  </div>
+
+  <div class="footer">
+    <div class="screws"><div class="screw"></div><div class="screw"></div></div>
+    <div class="footer-text" id="statusText">STANDBY</div>
+    <div class="screws"><div class="screw"></div><div class="screw"></div></div>
+  </div>
+
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+  let vol = 50, muted = false, playing = false;
+  let debounceTimer = null;
+
+  const slider     = document.getElementById('volumeSlider');
+  const fill       = document.getElementById('faderFill');
+  const cap        = document.getElementById('faderCap');
+  const volNum     = document.getElementById('volNumber');
+  const muteBtn    = document.getElementById('muteBtn');
+  const playBtn    = document.getElementById('playBtn');
+  const playIcon   = document.getElementById('playIcon');
+  const playLabel  = document.getElementById('playLabel');
+  const prevBtn    = document.getElementById('prevBtn');
+  const nextBtn    = document.getElementById('nextBtn');
+  const ledServer  = document.getElementById('ledServer');
+  const ledSignal  = document.getElementById('ledSignal');
+  const statusText = document.getElementById('statusText');
+  const vuBarsEl   = document.getElementById('vuBars');
+  const toast      = document.getElementById('toast');
+  const presetBtns = document.querySelectorAll('.preset-btn');
+
+  const BAR_COUNT  = 8;
+  const BAR_COLORS = ['#39ff7a','#39ff7a','#39ff7a','#39ff7a','#8dff44','#ffdd00','#ff9900','#ff4444'];
+  for (let i = 0; i < BAR_COUNT; i++) {
+    const b = document.createElement('div');
+    b.className = 'vu-bar';
+    b.style.height = (8 + i * 4) + 'px';
+    vuBarsEl.appendChild(b);
+  }
+
+  function updateVU(v) {
+    const bars = vuBarsEl.querySelectorAll('.vu-bar');
+    const active = muted ? 0 : Math.round((v / 100) * BAR_COUNT);
+    bars.forEach((b, i) => {
+      const on = i < active;
+      b.style.background = on ? BAR_COLORS[i] : '#1a2018';
+      b.style.boxShadow  = on ? '0 0 4px ' + BAR_COLORS[i] : 'none';
+    });
+  }
+
+  function updateUI(v) {
+    fill.style.width  = v + '%';
+    cap.style.left    = v + '%';
+    volNum.textContent = v;
+    volNum.classList.toggle('muted-state', muted);
+    updateVU(v);
+    presetBtns.forEach(b => b.classList.toggle('active', parseInt(b.dataset.vol) === v && !muted));
+  }
+
+  function setServerLed(state) {
+    ledServer.className = 'led';
+    if (state === 'ok')   { ledServer.classList.add('on-green'); statusText.textContent = 'CONNECTED'; }
+    if (state === 'busy') { ledServer.classList.add('on-amber'); statusText.textContent = 'SENDING'; }
+    if (state === 'err')  { ledServer.classList.add('on-red');   statusText.textContent = 'NO SIGNAL'; }
+  }
+
+  function flashSignal() {
+    ledSignal.className = 'led on-amber';
+    setTimeout(() => { ledSignal.className = 'led'; }, 200);
+  }
+
+  let toastTimer;
+  function showToast(msg) {
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove('show'), 3000);
+  }
+
+  async function postVolume(v) {
+    setServerLed('busy'); flashSignal();
+    try {
+      const r = await fetch('/volume', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ volume: v })
+      });
+      setServerLed(r.ok ? 'ok' : 'err');
+      if (!r.ok) showToast('SERVER ERROR ' + r.status);
+    } catch { setServerLed('err'); showToast('NO SERVER RESPONSE'); }
+  }
+
+  async function postMedia(action) {
+    setServerLed('busy'); flashSignal();
+    try {
+      const r = await fetch('/media', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action })
+      });
+      setServerLed(r.ok ? 'ok' : 'err');
+      if (!r.ok) showToast('SERVER ERROR ' + r.status);
+    } catch { setServerLed('err'); showToast('NO SERVER RESPONSE'); }
+  }
+
+  function sendVolume(v) {
+    clearTimeout(debounceTimer);
+    debounceTimer = setTimeout(() => postVolume(v), 80);
+  }
+
+  slider.addEventListener('input', () => {
+    vol = parseInt(slider.value);
+    if (muted) { muted = false; muteBtn.classList.remove('active'); }
+    updateUI(vol);
+    sendVolume(vol);
+  });
+
+  muteBtn.addEventListener('click', () => {
+    muted = !muted;
+    muteBtn.classList.toggle('active', muted);
+    updateUI(vol);
+    postMedia(muted ? 'mute' : 'unmute');
+  });
+
+  playBtn.addEventListener('click', () => {
+    playing = !playing;
+    playIcon.textContent  = playing ? '⏸' : '▶';
+    playLabel.textContent = playing ? 'PAUSE' : 'PLAY';
+    playBtn.classList.toggle('playing', playing);
+    postMedia(playing ? 'play' : 'pause');
+  });
+
+  prevBtn.addEventListener('click', () => postMedia('prev'));
+  nextBtn.addEventListener('click', () => postMedia('next'));
+
+  presetBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      vol = parseInt(btn.dataset.vol);
+      slider.value = vol;
+      muted = false;
+      muteBtn.classList.remove('active');
+      updateUI(vol);
+      postVolume(vol);
+    });
+  });
+
+  updateUI(50);
+</script>
+</body>
+</html>

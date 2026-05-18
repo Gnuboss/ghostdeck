@@ -1,0 +1,12 @@
+{
+  "name": "ghostdeck",
+  "version": "1.0.0",
+  "description": "Retro-style media control surface for macOS — control system volume and playback from any device on your local network.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.18.2"
+  }
+}
